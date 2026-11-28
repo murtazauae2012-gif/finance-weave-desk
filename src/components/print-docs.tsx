@@ -48,6 +48,22 @@ function CompanyHeader({ subtitle }: { subtitle: string }) {
   );
 }
 
+/**
+ * Centered document-type heading shown between the letterhead banner and the
+ * Client & Project Details section. Visibility is controlled from styles.css so
+ * the existing digital-header layout stays untouched.
+ */
+function DocumentTitle({ title }: { title: string }) {
+  return (
+    <div
+      className="document-title text-center font-bold uppercase"
+      style={{ color: "#0f766e", fontSize: "18px", letterSpacing: "0.18em", marginBottom: "10px" }}
+    >
+      {title}
+    </div>
+  );
+}
+
 const rowLabel = "text-xs font-semibold uppercase tracking-wide";
 const cellHead = "px-2 py-2 text-xs font-bold uppercase tracking-wide text-white";
 const cellBody = "px-2 py-1.5 text-[13px] border";
@@ -102,6 +118,7 @@ export function PrintInvoice({ invoice }: { invoice: Invoice }) {
   return (
     <Sheet>
       <CompanyHeader subtitle="TAX INVOICE" />
+      <DocumentTitle title="TAX INVOICE" />
 
       <div className="mb-2 text-xs font-bold uppercase" style={{ color: "#0f766e" }}>Client &amp; Project Details</div>
       <table className="w-full text-[13px] mb-4">
@@ -209,6 +226,7 @@ export function PrintQuotation({ quotation }: { quotation: Quotation }) {
   return (
     <Sheet>
       <CompanyHeader subtitle="QUOTATION" />
+      <DocumentTitle title="QUOTATION" />
 
       <div className="mb-2 text-xs font-bold uppercase" style={{ color: "#0f766e" }}>Client &amp; Project Details</div>
       <table className="w-full text-[13px] mb-4">
@@ -447,6 +465,7 @@ export function PrintStatement({ client }: { client: Client }) {
   return (
     <Sheet landscape>
       <CompanyHeader subtitle="STATEMENT OF CUSTOMER ACCOUNT" />
+      <DocumentTitle title="STATEMENT" />
 
       <div className="mb-2 text-xs font-bold uppercase" style={{ color: "#0f766e" }}>Customer Details</div>
       <table className="w-full text-[13px] mb-4">
