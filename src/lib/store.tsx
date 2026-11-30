@@ -106,6 +106,9 @@ export interface Settings {
   logo: string;
   /** Data URL of a custom A4 letterhead image used when printing on pre-printed letterhead */
   letterhead: string;
+  /** Printed page left/right margins in mm (default 12 = original layout) */
+  pageMarginLeft: number;
+  pageMarginRight: number;
   nextInvoiceNo: string;
   nextQuotationNo: string;
 }
@@ -257,6 +260,8 @@ const seedSettings: Settings = {
   bankDetails: "Emirates NBD  •  A/C: 1023 4455 6677  •  IBAN: AE12 0260 0010 2344 5566 778",
   logo: "",
   letterhead: "",
+  pageMarginLeft: 12,
+  pageMarginRight: 12,
   nextInvoiceNo: "INV-0004",
   nextQuotationNo: "QTN-0005",
 };

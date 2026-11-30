@@ -17,7 +17,7 @@ function Sheet({ children, landscape = false }: { children: ReactNode; landscape
   return (
     <div
       className={`print-sheet relative isolate bg-white text-black mx-auto${landscape ? " print-sheet-landscape" : ""}`}
-      style={{ width: landscape ? "297mm" : "210mm", maxWidth: "100%", minHeight: landscape ? "210mm" : "297mm", padding: "14mm", fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
+      style={{ width: landscape ? "297mm" : "210mm", maxWidth: "100%", minHeight: landscape ? "210mm" : "297mm", padding: "14mm calc(var(--page-right, 12mm) + 2mm) 14mm calc(var(--page-left, 12mm) + 2mm)", fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
     >
       {settings.letterhead && (
         // Only shown when the preview dialog is in letterhead mode (see styles.css)
@@ -153,10 +153,10 @@ export function PrintInvoice({ invoice }: { invoice: Invoice }) {
       <table className="w-full border-collapse">
         <colgroup>
           <col style={{ width: "5%" }} />
-          <col style={{ width: "59%" }} />
+          <col style={{ width: "63%" }} />
           <col style={{ width: "8%" }} />
+          <col style={{ width: "11%" }} />
           <col style={{ width: "13%" }} />
-          <col style={{ width: "15%" }} />
         </colgroup>
         <thead>
           <tr style={headBg}>
@@ -256,10 +256,10 @@ export function PrintQuotation({ quotation }: { quotation: Quotation }) {
       <table className="w-full border-collapse">
         <colgroup>
           <col style={{ width: "5%" }} />
-          <col style={{ width: "59%" }} />
+          <col style={{ width: "63%" }} />
           <col style={{ width: "8%" }} />
+          <col style={{ width: "11%" }} />
           <col style={{ width: "13%" }} />
-          <col style={{ width: "15%" }} />
         </colgroup>
         <thead>
           <tr style={headBg}>
@@ -566,7 +566,7 @@ export function PrintStatement({ client }: { client: Client }) {
 /* ---------- Dialog wrapper ---------- */
 
 export function DocumentDialog({ open, onClose, children, initialLetterhead = false }: { open: boolean; onClose: () => void; children: ReactNode; initialLetterhead?: boolean }) {
-  const { settings } = useStore();
+  const { settings, updateSettings } = useStore();
   const [letterhead, setLetterhead] = useState(initialLetterhead);
   const [topMargin, setTopMargin] = useState(45);
   const hasLetterheadImage = !!settings.letterhead;
@@ -579,7 +579,11 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent
         className={`print-dialog max-w-[220mm] max-h-[95vh] overflow-y-auto p-4 bg-neutral-100${letterhead ? " letterhead-mode" : ""}${letterhead && hasLetterheadImage ? " has-letterhead-image" : ""}`}
-        style={{ ["--letterhead-top" as string]: `${topMargin}mm` }}
+        style={{
+          ["--letterhead-top" as string]: `${topMargin}mm`,
+          ["--page-left" as string]: `${settings.pageMarginLeft ?? 12}mm`,
+          ["--page-right" as string]: `${settings.pageMarginRight ?? 12}mm`,
+        }}
       >
         <DialogTitle className="sr-only">Document Preview</DialogTitle>
         {children}
@@ -607,6 +611,31 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                 </span>
               </label>
             )}
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">Page Setting</span>
+              <label className="flex items-center gap-2">
+                Left margin (mm)
+                <Input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={settings.pageMarginLeft ?? 12}
+                  onChange={(e) => updateSettings({ pageMarginLeft: Math.max(0, Number(e.target.value) || 0) })}
+                  className="h-8 w-20"
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                Right margin (mm)
+                <Input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={settings.pageMarginRight ?? 12}
+                  onChange={(e) => updateSettings({ pageMarginRight: Math.max(0, Number(e.target.value) || 0) })}
+                  className="h-8 w-20"
+                />
+              </label>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={onClose}><X className="h-4 w-4" /> Close</Button>

@@ -202,8 +202,8 @@
 
 /* Print / PDF export: hide app UI and render only the .print-sheet (A4) */
 @media print {
-  @page { size: A4; margin: 12mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; } }
-  @page statement-landscape { size: A4 landscape; margin: 12mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; } }
+  @page { size: A4; margin: 12mm 0; @bottom-right { content: "Page " counter(page) " of " counter(pages); padding-right: 12mm; font-size: 8pt; color: #64748b; } }
+  @page statement-landscape { size: A4 landscape; margin: 12mm 0; @bottom-right { content: "Page " counter(page) " of " counter(pages); padding-right: 12mm; font-size: 8pt; color: #64748b; } }
   /* Full-bleed pages so an uploaded letterhead image can cover the whole sheet */
   @page letterhead-portrait { size: A4; margin: 0; }
   @page letterhead-landscape { size: A4 landscape; margin: 0; }
@@ -251,7 +251,7 @@
     overflow: visible !important;
     box-shadow: none !important;
     border: none !important;
-    padding: 0 !important;
+    padding: 0 var(--page-right, 12mm) 0 var(--page-left, 12mm) !important;
     margin: 0 !important;
     background: white !important;
     color: black !important;
@@ -267,7 +267,7 @@
      can bleed to the edges of the printed page. */
   .print-dialog.has-letterhead-image .print-sheet {
     page: letterhead-portrait;
-    padding: var(--letterhead-top, 45mm) 12mm 12mm 12mm !important;
+    padding: var(--letterhead-top, 45mm) var(--page-right, 12mm) 12mm var(--page-left, 12mm) !important;
   }
   .print-dialog.has-letterhead-image .print-sheet-landscape {
     page: letterhead-landscape;
