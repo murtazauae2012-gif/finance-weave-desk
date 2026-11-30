@@ -109,6 +109,7 @@ export interface Settings {
   /** Printed page left/right margins in mm (default 12 = original layout) */
   pageMarginLeft: number;
   pageMarginRight: number;
+  autoAmountWidth: boolean;
   nextInvoiceNo: string;
   nextQuotationNo: string;
 }
@@ -262,6 +263,7 @@ const seedSettings: Settings = {
   letterhead: "",
   pageMarginLeft: 12,
   pageMarginRight: 12,
+  autoAmountWidth: true,
   nextInvoiceNo: "INV-0004",
   nextQuotationNo: "QTN-0005",
 };

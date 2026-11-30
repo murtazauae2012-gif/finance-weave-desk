@@ -21,7 +21,17 @@ import {
 import { DocumentDialog, PrintQuotation } from "@/components/print-docs";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/quotations")({ component: Quotations });
+export const Route = createFileRoute("/quotations")({
+  head: () => ({ meta: [
+    { title: "Quotations | Meridian Fabrications" },
+    { name: "description", content: "Prepare project quotations and printable estimates for Meridian Fabrications." },
+    { property: "og:title", content: "Quotations | Meridian Fabrications" },
+    { property: "og:description", content: "Prepare project quotations and printable estimates for Meridian Fabrications." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Quotations,
+});
 
 const statusColor: Record<QuoteStatus, string> = {
   Draft: "bg-muted text-muted-foreground",

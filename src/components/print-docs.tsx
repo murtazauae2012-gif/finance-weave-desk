@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { amountColumnWidths } from "@/lib/amount-column-widths";
 import { Printer, X } from "lucide-react";
 import {
   useStore, money, invoiceSubtotal, invoiceTax, invoiceTotal,
@@ -76,6 +78,35 @@ const numberOnly = (value: number) =>
 /** Line-item amounts are printed as plain numbers (no "AED" prefix). */
 const aed = numberOnly;
 
+function useAmountColumns(unitPrices: number[], totals: number[], enabled: boolean) {
+  const ref = useRef<HTMLTableElement>(null);
+  const [widths, setWidths] = useState<{ unitPrice: number; totalAmount: number } | null>(null);
+  const figures = JSON.stringify([unitPrices.map(aed), totals.map(aed)]);
+  useEffect(() => {
+    if (!enabled) return;
+    const table = ref.current;
+    const cell = table?.querySelector("tbody td");
+    const header = table?.querySelector("thead th");
+    if (!cell || !header) return;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const bodyStyle = getComputedStyle(cell);
+    const headerStyle = getComputedStyle(header);
+    const measure = (text: string, bold: boolean) => {
+      context.font = `${bold ? "700" : bodyStyle.fontWeight} ${bodyStyle.fontSize} ${bodyStyle.fontFamily}`;
+      const bodyWidth = context.measureText(text).width;
+      context.font = `${headerStyle.fontWeight} ${headerStyle.fontSize} ${headerStyle.fontFamily}`;
+      const headerWidth = context.measureText(text).width + Math.max(0, parseFloat(headerStyle.letterSpacing) || 0) * text.length;
+      return Math.max(bodyWidth, headerWidth);
+    };
+    const [prices, amounts] = JSON.parse(figures) as [string[], string[]];
+    const padding = parseFloat(bodyStyle.paddingLeft) + parseFloat(bodyStyle.paddingRight) + 4;
+    setWidths(amountColumnWidths(prices, amounts, measure, padding));
+  }, [enabled, figures]);
+  return { ref, widths: enabled ? widths : null };
+}
+
 const SMALL_NUMBERS = [
   "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
   "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen",
@@ -115,6 +146,9 @@ function SignatureBlock({ left, right }: { left: string; right: string }) {
 export function PrintInvoice({ invoice }: { invoice: Invoice }) {
   const { clients, settings } = useStore();
   const client = clients.find((c) => c.id === invoice.clientId);
+  const { ref, widths } = useAmountColumns(invoice.items.map((item) => item.unitPrice), [
+    ...invoice.items.map((item) => item.qty * item.unitPrice), invoiceSubtotal(invoice), invoiceTax(invoice), invoiceTotal(invoice),
+  ], settings.autoAmountWidth ?? true);
   return (
     <Sheet>
       <CompanyHeader subtitle="TAX INVOICE" />
@@ -150,13 +184,13 @@ export function PrintInvoice({ invoice }: { invoice: Invoice }) {
         </tbody>
       </table>
 
-      <table className="w-full border-collapse">
+      <table ref={ref} className={`w-full border-collapse${widths ? " table-fixed" : ""}`}>
         <colgroup>
           <col style={{ width: "5%" }} />
-          <col style={{ width: "63%" }} />
+          <col style={{ width: widths ? undefined : "63%" }} />
           <col style={{ width: "8%" }} />
-          <col style={{ width: "11%" }} />
-          <col style={{ width: "13%" }} />
+          <col style={{ width: widths ? `${widths.unitPrice}px` : "11%" }} />
+          <col style={{ width: widths ? `${widths.totalAmount}px` : "13%" }} />
         </colgroup>
         <thead>
           <tr style={headBg}>
@@ -221,8 +255,11 @@ export function PrintInvoice({ invoice }: { invoice: Invoice }) {
 /* ---------- QUOTATION ---------- */
 
 export function PrintQuotation({ quotation }: { quotation: Quotation }) {
-  const { clients } = useStore();
+  const { clients, settings } = useStore();
   const client = clients.find((c) => c.id === quotation.clientId);
+  const { ref, widths } = useAmountColumns(quotation.items.map((item) => item.unitPrice), [
+    ...quotation.items.map((item) => item.qty * item.unitPrice), quoteSubtotal(quotation), quoteSubtotal(quotation) * quotation.taxRate / 100, quoteTotal(quotation),
+  ], settings.autoAmountWidth ?? true);
   return (
     <Sheet>
       <CompanyHeader subtitle="QUOTATION" />
@@ -253,13 +290,13 @@ export function PrintQuotation({ quotation }: { quotation: Quotation }) {
         </tbody>
       </table>
 
-      <table className="w-full border-collapse">
+      <table ref={ref} className={`w-full border-collapse${widths ? " table-fixed" : ""}`}>
         <colgroup>
           <col style={{ width: "5%" }} />
-          <col style={{ width: "63%" }} />
+          <col style={{ width: widths ? undefined : "63%" }} />
           <col style={{ width: "8%" }} />
-          <col style={{ width: "11%" }} />
-          <col style={{ width: "13%" }} />
+          <col style={{ width: widths ? `${widths.unitPrice}px` : "11%" }} />
+          <col style={{ width: widths ? `${widths.totalAmount}px` : "13%" }} />
         </colgroup>
         <thead>
           <tr style={headBg}>
@@ -611,7 +648,7 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                 </span>
               </label>
             )}
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">Page Setting</span>
               <label className="flex items-center gap-2">
                 Left margin (mm)
@@ -634,6 +671,14 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                   onChange={(e) => updateSettings({ pageMarginRight: Math.max(0, Number(e.target.value) || 0) })}
                   className="h-8 w-20"
                 />
+              </label>
+              <label className="flex items-center gap-2">
+                <Switch
+                  aria-label="Auto Amount Width"
+                  checked={settings.autoAmountWidth ?? true}
+                  onCheckedChange={(autoAmountWidth) => updateSettings({ autoAmountWidth })}
+                />
+                Auto Amount Width
               </label>
             </div>
           </div>

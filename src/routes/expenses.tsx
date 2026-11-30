@@ -16,7 +16,17 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { scanBill } from "@/lib/bill-scan.functions";
 
-export const Route = createFileRoute("/expenses")({ component: Expenses });
+export const Route = createFileRoute("/expenses")({
+  head: () => ({ meta: [
+    { title: "Expenses | Meridian Fabrications" },
+    { name: "description", content: "Record project purchases and expenses with supplier VAT details." },
+    { property: "og:title", content: "Expenses | Meridian Fabrications" },
+    { property: "og:description", content: "Record project purchases and expenses with supplier VAT details." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Expenses,
+});
 
 const catMeta: Record<ExpenseCategory, { icon: any; tone: any }> = {
   Material: { icon: HardHat, tone: "primary" },

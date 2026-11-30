@@ -9,7 +9,17 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend,
 } from "recharts";
 
-export const Route = createFileRoute("/reports")({ component: Reports });
+export const Route = createFileRoute("/reports")({
+  head: () => ({ meta: [
+    { title: "Financial Reports | Meridian Fabrications" },
+    { name: "description", content: "Review quarterly VAT, emirate breakdowns and project financial reports." },
+    { property: "og:title", content: "Financial Reports | Meridian Fabrications" },
+    { property: "og:description", content: "Review quarterly VAT, emirate breakdowns and project financial reports." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Reports,
+});
 
 function Reports() {
   const { invoices, expenses, settings, clients } = useStore();

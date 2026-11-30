@@ -15,7 +15,17 @@ import {
 import { Plus, Building2, Mail, Phone, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/clients")({ component: Clients });
+export const Route = createFileRoute("/clients")({
+  head: () => ({ meta: [
+    { title: "Clients | Meridian Fabrications" },
+    { name: "description", content: "Manage customer contact details and review project billing history." },
+    { property: "og:title", content: "Clients | Meridian Fabrications" },
+    { property: "og:description", content: "Manage customer contact details and review project billing history." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Clients,
+});
 
 function Clients() {
   const { clients, invoices, settings, addClient } = useStore();

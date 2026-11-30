@@ -26,7 +26,17 @@ import {
 import { DocumentDialog, PrintInvoice, PrintVoucher } from "@/components/print-docs";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/invoices")({ component: Invoices });
+export const Route = createFileRoute("/invoices")({
+  head: () => ({ meta: [
+    { title: "Invoices | Meridian Fabrications" },
+    { name: "description", content: "Manage project invoices, payment receipts and printable tax documents." },
+    { property: "og:title", content: "Invoices | Meridian Fabrications" },
+    { property: "og:description", content: "Manage project invoices, payment receipts and printable tax documents." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Invoices,
+});
 
 function Invoices() {
   const { invoices, clients, products, settings, addInvoice, updateInvoice, deleteInvoice, addPayment } = useStore();

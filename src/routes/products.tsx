@@ -12,7 +12,17 @@ import { useStore, money } from "@/lib/store";
 import { Plus, Package2 } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/products")({ component: Products });
+export const Route = createFileRoute("/products")({
+  head: () => ({ meta: [
+    { title: "Services & Items | Meridian Fabrications" },
+    { name: "description", content: "Manage fabrication services and item prices for project documents." },
+    { property: "og:title", content: "Services & Items | Meridian Fabrications" },
+    { property: "og:description", content: "Manage fabrication services and item prices for project documents." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Products,
+});
 
 function Products() {
   const { products, settings, addProduct } = useStore();

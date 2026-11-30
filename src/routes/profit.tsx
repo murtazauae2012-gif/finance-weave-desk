@@ -6,7 +6,17 @@ import {
 } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
 
-export const Route = createFileRoute("/profit")({ component: Profit });
+export const Route = createFileRoute("/profit")({
+  head: () => ({ meta: [
+    { title: "Project Profit | Meridian Fabrications" },
+    { name: "description", content: "Review project revenue, expenses and profitability." },
+    { property: "og:title", content: "Project Profit | Meridian Fabrications" },
+    { property: "og:description", content: "Review project revenue, expenses and profitability." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Profit,
+});
 
 function Profit() {
   const { invoices, expenses, clients, settings } = useStore();

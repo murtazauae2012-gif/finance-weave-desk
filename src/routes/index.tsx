@@ -10,7 +10,17 @@ import {
   invoiceTax, expenseTotal,
 } from "@/lib/store";
 
-export const Route = createFileRoute("/")({ component: Dashboard });
+export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "Dashboard | Meridian Fabrications" },
+    { name: "description", content: "Track project billing, receipts, expenses and VAT at Meridian Fabrications." },
+    { property: "og:title", content: "Dashboard | Meridian Fabrications" },
+    { property: "og:description", content: "Track project billing, receipts, expenses and VAT at Meridian Fabrications." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Dashboard,
+});
 
 function Dashboard() {
   const { invoices, expenses, settings, clients } = useStore();

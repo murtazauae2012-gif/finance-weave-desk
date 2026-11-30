@@ -10,7 +10,17 @@ import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 
-export const Route = createFileRoute("/settings")({ component: SettingsPage });
+export const Route = createFileRoute("/settings")({
+  head: () => ({ meta: [
+    { title: "Settings | Meridian Fabrications" },
+    { name: "description", content: "Manage company details, letterhead, financial defaults and document numbering." },
+    { property: "og:title", content: "Settings | Meridian Fabrications" },
+    { property: "og:description", content: "Manage company details, letterhead, financial defaults and document numbering." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: SettingsPage,
+});
 
 const MAX_IMAGE_MB = 5;
 

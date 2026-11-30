@@ -8,7 +8,17 @@ import { useStore, money, invoiceTotal } from "@/lib/store";
 import { DocumentDialog, PrintStatement } from "@/components/print-docs";
 import { Printer } from "lucide-react";
 
-export const Route = createFileRoute("/statements")({ component: Statements });
+export const Route = createFileRoute("/statements")({
+  head: () => ({ meta: [
+    { title: "Statements | Meridian Fabrications" },
+    { name: "description", content: "Review customer balances and print project account statements." },
+    { property: "og:title", content: "Statements | Meridian Fabrications" },
+    { property: "og:description", content: "Review customer balances and print project account statements." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Statements,
+});
 
 function Statements() {
   const { clients, invoices, settings } = useStore();
