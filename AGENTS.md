@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Compute invoice and quotation amount-column widths with the shared pure sizing helper and browser font measurements; reuse those pixel widths in print so each document fits its actual figures without altering other templates.
+- Persist only the explicit page-margin lock in browser storage after hydration; shared settings restore its exact top/left/right values across document dialogs without changing unlocked defaults.

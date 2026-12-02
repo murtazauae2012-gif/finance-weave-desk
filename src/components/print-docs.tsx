@@ -606,6 +606,8 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
   const { settings, updateSettings } = useStore();
   const [letterhead, setLetterhead] = useState(initialLetterhead);
   const [topMargin, setTopMargin] = useState(45);
+  const lockedMargins = settings.lockedPageMargins;
+  const effectiveTopMargin = lockedMargins?.top ?? topMargin;
   const hasLetterheadImage = !!settings.letterhead;
 
   useEffect(() => {
@@ -617,7 +619,7 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
       <DialogContent
         className={`print-dialog max-w-[220mm] max-h-[95vh] overflow-y-auto p-4 bg-neutral-100${letterhead ? " letterhead-mode" : ""}${letterhead && hasLetterheadImage ? " has-letterhead-image" : ""}`}
         style={{
-          ["--letterhead-top" as string]: `${topMargin}mm`,
+          ["--letterhead-top" as string]: `${effectiveTopMargin}mm`,
           ["--page-left" as string]: `${settings.pageMarginLeft ?? 12}mm`,
           ["--page-right" as string]: `${settings.pageMarginRight ?? 12}mm`,
         }}
@@ -637,7 +639,8 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                   type="number"
                   min={0}
                   max={120}
-                  value={topMargin}
+                  value={effectiveTopMargin}
+                  disabled={!!lockedMargins}
                   onChange={(e) => setTopMargin(Number(e.target.value) || 0)}
                   className="h-8 w-20"
                 />
@@ -657,6 +660,7 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                   min={0}
                   max={50}
                   value={settings.pageMarginLeft ?? 12}
+                  disabled={!!lockedMargins}
                   onChange={(e) => updateSettings({ pageMarginLeft: Math.max(0, Number(e.target.value) || 0) })}
                   className="h-8 w-20"
                 />
@@ -668,6 +672,7 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                   min={0}
                   max={50}
                   value={settings.pageMarginRight ?? 12}
+                  disabled={!!lockedMargins}
                   onChange={(e) => updateSettings({ pageMarginRight: Math.max(0, Number(e.target.value) || 0) })}
                   className="h-8 w-20"
                 />
@@ -679,6 +684,21 @@ export function DocumentDialog({ open, onClose, children, initialLetterhead = fa
                   onCheckedChange={(autoAmountWidth) => updateSettings({ autoAmountWidth })}
                 />
                 Auto Amount Width
+              </label>
+              <label className="flex items-center gap-2">
+                <Switch
+                  aria-label="Lock Page Margins"
+                  checked={!!lockedMargins}
+                  onCheckedChange={(locked) => {
+                    if (!locked) setTopMargin(effectiveTopMargin);
+                    updateSettings({ lockedPageMargins: locked ? {
+                      top: effectiveTopMargin,
+                      left: settings.pageMarginLeft ?? 12,
+                      right: settings.pageMarginRight ?? 12,
+                    } : null });
+                  }}
+                />
+                Lock Page Margins
               </label>
             </div>
           </div>

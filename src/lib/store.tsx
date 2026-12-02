@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { PAGE_MARGIN_LOCK_KEY, parseLockedPageMargins, type LockedPageMargins } from "@/lib/locked-page-margins";
 
 export type ExpenseCategory = "Material" | "Petrol" | "Rent" | "Other";
 export type QuoteStatus = "Draft" | "Sent" | "Approved" | "Rejected";
@@ -110,6 +111,7 @@ export interface Settings {
   pageMarginLeft: number;
   pageMarginRight: number;
   autoAmountWidth: boolean;
+  lockedPageMargins?: LockedPageMargins | null;
   nextInvoiceNo: string;
   nextQuotationNo: string;
 }
@@ -301,6 +303,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [quotations, setQuotations] = useState(seedQuotations);
   const [expenses, setExpenses] = useState(seedExpenses);
   const [settings, setSettings] = useState(seedSettings);
+  const [marginLockLoaded, setMarginLockLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const lockedPageMargins = parseLockedPageMargins(localStorage.getItem(PAGE_MARGIN_LOCK_KEY));
+      if (lockedPageMargins) setSettings((prev) => ({ ...prev, lockedPageMargins, pageMarginLeft: lockedPageMargins.left, pageMarginRight: lockedPageMargins.right }));
+    } catch { /* Browser storage may be unavailable; retain original defaults. */ }
+    setMarginLockLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!marginLockLoaded) return;
+    try {
+      if (settings.lockedPageMargins) localStorage.setItem(PAGE_MARGIN_LOCK_KEY, JSON.stringify(settings.lockedPageMargins));
+      else localStorage.removeItem(PAGE_MARGIN_LOCK_KEY);
+    } catch { /* Keep the in-session settings when browser storage is unavailable. */ }
+  }, [marginLockLoaded, settings.lockedPageMargins]);
 
   const value: Store = {
     clients, products, invoices, quotations, expenses, settings,
@@ -348,7 +367,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return inv;
     },
     addExpense: (e) => setExpenses((prev) => [...prev, { ...e, id: `EX-${String(prev.length + 1).padStart(3, "0")}` }]),
-    updateSettings: (s) => setSettings((prev) => ({ ...prev, ...s })),
+    updateSettings: (s) => setSettings((prev) => {
+      const next = { ...prev, ...s };
+      if (prev.lockedPageMargins && s.lockedPageMargins !== null) {
+        next.lockedPageMargins = prev.lockedPageMargins;
+        next.pageMarginLeft = prev.lockedPageMargins.left;
+        next.pageMarginRight = prev.lockedPageMargins.right;
+      }
+      return next;
+    }),
   };
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

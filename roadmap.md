@@ -1,0 +1,3 @@
+- [x] Add and verify default-on Auto Amount Width for invoice and quotation preview/print.
+- [x] Add Lock Page Margins with cross-document/session persistence and disabled locked controls.
+- [x] Test locked margins, unlocking, and unchanged defaults.
