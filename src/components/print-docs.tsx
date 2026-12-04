@@ -9,7 +9,7 @@ import { Printer, X } from "lucide-react";
 import {
   useStore, money, invoiceSubtotal, invoiceTax, invoiceTotal,
   invoicePaid, invoiceOutstanding, quoteSubtotal, quoteTotal,
-  type Invoice, type Quotation, type Payment, type Client,
+  type Invoice, type Quotation, type Payment, type Client, type DeliveryNote,
 } from "@/lib/store";
 
 /* ---------- shared sheet chrome ---------- */
@@ -138,6 +138,101 @@ function SignatureBlock({ left, right }: { left: string; right: string }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/* ---------- DELIVERY NOTE ---------- */
+
+export function PrintDeliveryNote({ note }: { note: DeliveryNote }) {
+  const { clients, invoices, settings } = useStore();
+  const client = clients.find((c) => c.id === note.clientId);
+  const invoice = invoices.find((i) => i.id === note.invoiceId);
+  return (
+    <Sheet>
+      <CompanyHeader subtitle="DELIVERY NOTE" />
+      <DocumentTitle title="DELIVERY NOTE" />
+
+      <div className="mb-2 text-xs font-bold uppercase" style={{ color: "#0f766e" }}>Client &amp; Project Details</div>
+      <table className="w-full text-[13px] mb-4">
+        <tbody>
+          <tr>
+            <td className={rowLabel} style={{ width: "22%" }}>Client Name:</td>
+            <td style={{ width: "36%" }}>{client?.name}</td>
+            <td className={rowLabel} style={{ width: "18%" }}>D/N No:</td>
+            <td style={{ width: "24%" }} className="font-mono">{note.no}</td>
+          </tr>
+          <tr>
+            <td className={rowLabel}>Contact Person:</td><td>{note.contactPerson ?? client?.contact}</td>
+            <td className={rowLabel}>D/N Date:</td><td>{note.date}</td>
+          </tr>
+          <tr>
+            <td className={rowLabel}>TRN No:</td><td className="font-mono">{note.trnNo || client?.trnNo || "—"}</td>
+            <td className={rowLabel}>PO / LPO No:</td><td className="font-mono">{note.poNo || "—"}</td>
+          </tr>
+          <tr>
+            <td className={rowLabel}>Project Name:</td><td>{note.projectName}</td>
+            <td className={rowLabel}>PO Date:</td><td>{note.poDate || "—"}</td>
+          </tr>
+          <tr>
+            <td className={rowLabel}>Project Location:</td><td>{note.projectLocation || "—"}</td>
+            <td className={rowLabel}>{invoice ? "Invoice No:" : "PO Value:"}</td>
+            <td className={invoice ? "font-mono" : "tabular-nums"}>{invoice ? invoice.no : note.poValue ? money(note.poValue, settings.currency) : "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table className="w-full border-collapse">
+        <colgroup>
+          <col style={{ width: "6%" }} />
+          <col style={{ width: "70%" }} />
+          <col style={{ width: "12%" }} />
+          <col style={{ width: "12%" }} />
+        </colgroup>
+        <thead>
+          <tr style={headBg}>
+            <th className={cellHead}>#</th>
+            <th className={cellHead + " text-left"}>Description &amp; Specifications</th>
+            <th className={cellHead}>Qty</th>
+            <th className={cellHead}>Unit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {note.items.map((r, i) => (
+            <tr key={i}>
+              <td className={cellBody + " text-center"}>{i + 1}</td>
+              <td className={cellBody + " text-left whitespace-normal break-words"}>{r.description}</td>
+              <td className={cellBody + " text-center tabular-nums"}>{r.qty}</td>
+              <td className={cellBody + " text-center"}>{r.unit}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {note.notes && (
+        <div className="mt-4 avoid-break">
+          <div className="text-xs font-bold uppercase mb-1" style={{ color: "#0f766e" }}>Notes / Remarks</div>
+          <div className="text-[12px] leading-relaxed border p-2 whitespace-pre-wrap" style={{ borderColor: "#0f766e" }}>{note.notes}</div>
+        </div>
+      )}
+
+      <div className="mt-8 avoid-break">
+        <div className="text-xs font-bold uppercase mb-1" style={{ color: "#0f766e" }}>Received By / Client Acknowledgment</div>
+        <div className="border p-3 text-[12px]" style={{ borderColor: "#0f766e" }}>
+          <div className="mb-3 italic">We confirm receipt of the above goods in good order and condition.</div>
+          <div className="grid grid-cols-2 gap-x-8 gap-y-6">
+            {["Name", "Designation", "Date", "Mobile No"].map((label) => (
+              <div key={label} className="flex items-end gap-2"><span className="font-semibold whitespace-nowrap">{label}:</span><span className="flex-1 border-b border-black" /></div>
+            ))}
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-8">
+            <div className="text-center"><div className="h-16" /><div className="border-t border-black pt-1 mx-4">Client Signature</div></div>
+            <div className="text-center"><div className="h-16 border border-dashed border-gray-400 mx-4" /><div className="pt-1">Company Stamp</div></div>
+          </div>
+        </div>
+      </div>
+
+      <SignatureBlock left="Delivered By (Name & Signature)" right="Authorized Signature & Stamp" />
+    </Sheet>
   );
 }
 

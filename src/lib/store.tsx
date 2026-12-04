@@ -85,6 +85,44 @@ export interface Expense {
   billImage?: string;
 }
 
+export interface DeliveryItem {
+  description: string;
+  qty: number;
+  unit: string;
+}
+
+/** Client's purchase order / LPO received by the company. */
+export interface PurchaseOrder {
+  id: string;
+  poNo: string;
+  date: string;
+  clientId: string;
+  projectName: string;
+  projectLocation: string;
+  value: number;
+  notes?: string;
+  items: DeliveryItem[];
+}
+
+export interface DeliveryNote {
+  id: string;
+  no: string;
+  date: string;
+  clientId: string;
+  contactPerson?: string;
+  trnNo?: string;
+  projectName: string;
+  projectLocation: string;
+  poNo: string;
+  poDate?: string;
+  poValue?: number;
+  purchaseOrderId?: string;
+  invoiceId?: string;
+  items: DeliveryItem[];
+  notes?: string;
+  prePrintedLetterhead?: boolean;
+}
+
 export const EMIRATES = [
   "Abu Dhabi",
   "Dubai",
@@ -114,6 +152,7 @@ export interface Settings {
   lockedPageMargins?: LockedPageMargins | null;
   nextInvoiceNo: string;
   nextQuotationNo: string;
+  nextDeliveryNoteNo?: string;
 }
 
 /** Increments the trailing digit group of a number format, preserving padding. */
@@ -268,7 +307,27 @@ const seedSettings: Settings = {
   autoAmountWidth: true,
   nextInvoiceNo: "INV-0004",
   nextQuotationNo: "QTN-0005",
+  nextDeliveryNoteNo: "DN-0001",
 };
+
+const seedPurchaseOrders: PurchaseOrder[] = [
+  {
+    id: "PO-1", poNo: "LPO-EMD-2026-014", date: "2026-02-10", clientId: "CL-001",
+    projectName: "Marina Tower 7 - Facade Package", projectLocation: "Dubai Marina, Tower 7", value: 340000,
+    items: [
+      { description: "Aluminum Curtain Wall System", qty: 850, unit: "Sft" },
+      { description: "Site Installation Labor", qty: 1, unit: "Job" },
+    ],
+  },
+  {
+    id: "PO-2", poNo: "LPO-NAK-042", date: "2026-03-12", clientId: "CL-002",
+    projectName: "Palm Villa 42 - Sliding Doors", projectLocation: "Palm Jumeirah, Villa 42", value: 118000,
+    items: [
+      { description: "Slimline Sliding Door Frame", qty: 420, unit: "Sft" },
+      { description: "Double Glazed Glass Panel 8+12+8", qty: 380, unit: "Sft" },
+    ],
+  },
+];
 
 // ------- context -------
 interface Store {
@@ -278,6 +337,12 @@ interface Store {
   quotations: Quotation[];
   expenses: Expense[];
   settings: Settings;
+  purchaseOrders: PurchaseOrder[];
+  deliveryNotes: DeliveryNote[];
+  savePurchaseOrder: (p: Omit<PurchaseOrder, "id">, id?: string) => void;
+  deletePurchaseOrder: (id: string) => void;
+  saveDeliveryNote: (d: Omit<DeliveryNote, "id" | "no">, id?: string) => DeliveryNote | null;
+  deleteDeliveryNote: (id: string) => void;
   addClient: (c: Omit<Client, "id">) => void;
   addProduct: (p: Omit<Product, "id">) => void;
   addInvoice: (i: Omit<Invoice, "id" | "no">) => Invoice;
@@ -303,6 +368,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [quotations, setQuotations] = useState(seedQuotations);
   const [expenses, setExpenses] = useState(seedExpenses);
   const [settings, setSettings] = useState(seedSettings);
+  const [purchaseOrders, setPurchaseOrders] = useState(seedPurchaseOrders);
+  const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
   const [marginLockLoaded, setMarginLockLoaded] = useState(false);
 
   useEffect(() => {
@@ -322,7 +389,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [marginLockLoaded, settings.lockedPageMargins]);
 
   const value: Store = {
-    clients, products, invoices, quotations, expenses, settings,
+    clients, products, invoices, quotations, expenses, settings, purchaseOrders, deliveryNotes,
+    savePurchaseOrder: (p, id) => setPurchaseOrders((prev) => id
+      ? prev.map((x) => (x.id === id ? { ...x, ...p } : x))
+      : [...prev, { ...p, id: `PO-${Date.now()}` }]),
+    deletePurchaseOrder: (id) => {
+      setPurchaseOrders((prev) => prev.filter((x) => x.id !== id));
+      setDeliveryNotes((prev) => prev.map((d) => (d.purchaseOrderId === id ? { ...d, purchaseOrderId: undefined } : d)));
+    },
+    saveDeliveryNote: (d, id) => {
+      if (id) {
+        setDeliveryNotes((prev) => prev.map((x) => (x.id === id ? { ...x, ...d } : x)));
+        return null;
+      }
+      const dn: DeliveryNote = { ...d, id: `DN-${Date.now()}`, no: settings.nextDeliveryNoteNo ?? "DN-0001" };
+      setDeliveryNotes((prev) => [...prev, dn]);
+      setSettings((prev) => ({ ...prev, nextDeliveryNoteNo: nextSequence(prev.nextDeliveryNoteNo ?? "DN-0001") }));
+      return dn;
+    },
+    deleteDeliveryNote: (id) => setDeliveryNotes((prev) => prev.filter((x) => x.id !== id)),
     addClient: (c) => setClients((prev) => [...prev, { ...c, id: `CL-${String(prev.length + 1).padStart(3, "0")}` }]),
     addProduct: (p) => setProducts((prev) => [...prev, { ...p, id: `P-${String(prev.length + 1).padStart(3, "0")}` }]),
     addInvoice: (i) => {
@@ -334,7 +419,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     updateInvoice: (id, patch) =>
       setInvoices((prev) => prev.map((iv) => (iv.id === id ? { ...iv, ...patch } : iv))),
-    deleteInvoice: (id) => setInvoices((prev) => prev.filter((iv) => iv.id !== id)),
+    deleteInvoice: (id) => {
+      setInvoices((prev) => prev.filter((iv) => iv.id !== id));
+      setDeliveryNotes((prev) => prev.map((d) => (d.invoiceId === id ? { ...d, invoiceId: undefined } : d)));
+    },
     addPayment: (invoiceId, p) =>
       setInvoices((prev) => prev.map((iv) => iv.id === invoiceId ? { ...iv, payments: [...iv.payments, p] } : iv)),
     addQuotation: (q) => {

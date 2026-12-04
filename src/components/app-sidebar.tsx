@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, TrendingUp, FileText, FileSpreadsheet, Users,
-  Package, Receipt, BarChart3, BookOpen, Settings as SettingsIcon,
+  Package, Receipt, BarChart3, BookOpen, Settings as SettingsIcon, Truck, ClipboardList,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
@@ -20,6 +20,8 @@ const items = [
   { title: "Reports", url: "/reports", icon: BarChart3 },
   { title: "Statements", url: "/statements", icon: BookOpen },
   { title: "Settings", url: "/settings", icon: SettingsIcon },
+  { title: "Delivery Notes", url: "/delivery-notes", icon: Truck },
+  { title: "Purchase Orders", url: "/purchase-orders", icon: ClipboardList },
 ];
 
 export function AppSidebar() {
