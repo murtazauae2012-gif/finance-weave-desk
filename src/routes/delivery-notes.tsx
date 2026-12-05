@@ -14,6 +14,7 @@ import { DocumentDialog, PrintDeliveryNote } from "@/components/print-docs";
 import { ItemsEditor } from "@/components/delivery-items-editor";
 import { Plus, Pencil, Trash2, Eye, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { prefillDeliveryNote } from "@/lib/delivery-note-prefill";
 
 type Search = { view?: string; fromPo?: string; fromInvoice?: string };
 
@@ -26,6 +27,10 @@ export const Route = createFileRoute("/delivery-notes")({
   head: () => ({ meta: [
     { title: "Delivery Notes | Meridian Fabrications" },
     { name: "description", content: "Create printable delivery notes linked to client purchase orders and invoices." },
+    { property: "og:title", content: "Delivery Notes | Meridian Fabrications" },
+    { property: "og:description", content: "Create printable delivery notes linked to client purchase orders and invoices." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: DeliveryNotes,
 });
@@ -69,7 +74,7 @@ function DeliveryNotes() {
                   <td className="px-4 py-3"><div className="font-medium">{c?.name}</div><div className="text-xs text-muted-foreground">{d.projectName}</div></td>
                   <td className="px-4 py-3 text-xs">{d.projectLocation || "—"}</td>
                   <td className="px-4 py-3 font-mono text-xs">{d.poNo || "—"}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{inv ? <Link to="/invoices" className="text-primary hover:underline">{inv.no}</Link> : "—"}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{inv ? <Link to="/invoices" search={{ view: inv.id }} className="text-primary hover:underline">{inv.no}</Link> : "—"}</td>
                   <td className="px-4 py-3"><div className="flex justify-end gap-1">
                     <Button size="sm" variant="ghost" title="Preview" onClick={() => navigate({ to: ".", search: { view: d.id } })}><Eye className="h-4 w-4" /></Button>
                     <Button size="sm" variant="ghost" title="Edit" onClick={() => setEditing(d)}><Pencil className="h-4 w-4" /></Button>
@@ -95,27 +100,26 @@ function DnDialog({ note, fromPo, fromInvoice, onClose }: { note: DeliveryNote |
   const srcInv = !note ? invoices.find((i) => i.id === fromInvoice) : undefined;
   const srcPo = !note ? (purchaseOrders.find((p) => p.id === fromPo) ?? (srcInv && purchaseOrders.find((p) => p.poNo === srcInv.lpoNo))) : undefined;
   const firstClient = clients.find((c) => c.id === (srcInv?.clientId ?? srcPo?.clientId)) ?? clients[0];
+  const draft = note ?? prefillDeliveryNote(firstClient, srcInv, srcPo);
 
-  const [clientId, setClientId] = useState(note?.clientId ?? firstClient?.id ?? "");
-  const [contactPerson, setContactPerson] = useState(note?.contactPerson ?? srcInv?.contactPerson ?? firstClient?.contact ?? "");
-  const [trnNo, setTrnNo] = useState(note?.trnNo ?? srcInv?.trnNo ?? firstClient?.trnNo ?? "");
-  const [projectName, setProjectName] = useState(note?.projectName ?? srcInv?.projectName ?? srcPo?.projectName ?? "");
-  const [projectLocation, setProjectLocation] = useState(note?.projectLocation ?? srcPo?.projectLocation ?? firstClient?.address ?? "");
+  const [clientId, setClientId] = useState(draft.clientId);
+  const [contactPerson, setContactPerson] = useState(draft.contactPerson ?? "");
+  const [trnNo, setTrnNo] = useState(draft.trnNo ?? "");
+  const [projectName, setProjectName] = useState(draft.projectName);
+  const [projectLocation, setProjectLocation] = useState(draft.projectLocation);
   const [date, setDate] = useState(note?.date ?? new Date().toISOString().slice(0, 10));
-  const [purchaseOrderId, setPurchaseOrderId] = useState(note?.purchaseOrderId ?? srcPo?.id ?? "");
-  const [poNo, setPoNo] = useState(note?.poNo ?? srcPo?.poNo ?? srcInv?.lpoNo ?? "");
-  const [poDate, setPoDate] = useState(note?.poDate ?? srcPo?.date ?? "");
-  const [poValue, setPoValue] = useState(note?.poValue ?? srcPo?.value ?? srcInv?.lpoValue ?? 0);
-  const [invoiceId, setInvoiceId] = useState(note?.invoiceId ?? srcInv?.id ?? "");
+  const [purchaseOrderId, setPurchaseOrderId] = useState(draft.purchaseOrderId ?? "");
+  const [poNo, setPoNo] = useState(draft.poNo);
+  const [poDate, setPoDate] = useState(draft.poDate ?? "");
+  const [poValue, setPoValue] = useState(draft.poValue ?? 0);
+  const [invoiceId, setInvoiceId] = useState(draft.invoiceId ?? "");
   const [notes, setNotes] = useState(note?.notes ?? "");
   const [prePrintedLetterhead, setPrePrintedLetterhead] = useState(note?.prePrintedLetterhead ?? false);
-  const [items, setItems] = useState<DeliveryItem[]>(note?.items
-    ?? srcInv?.items.map((i) => ({ description: i.description, qty: i.qty, unit: i.unit }))
-    ?? srcPo?.items.map((i) => ({ ...i }))
-    ?? [{ description: "", qty: 1, unit: "Pcs" }]);
+  const [items, setItems] = useState<DeliveryItem[]>(draft.items);
 
   const pickClient = (id: string) => {
     setClientId(id);
+    setPurchaseOrderId(""); setInvoiceId("");
     const c = clients.find((x) => x.id === id);
     if (c) { setContactPerson(c.contact); setTrnNo(c.trnNo); }
   };
@@ -123,8 +127,8 @@ function DnDialog({ note, fromPo, fromInvoice, onClose }: { note: DeliveryNote |
     if (id === NONE) { setPurchaseOrderId(""); return; }
     const po = purchaseOrders.find((p) => p.id === id);
     if (!po) return;
-    setPurchaseOrderId(po.id); setPoNo(po.poNo); setPoDate(po.date); setPoValue(po.value);
     if (po.clientId !== clientId) pickClient(po.clientId);
+    setPurchaseOrderId(po.id); setPoNo(po.poNo); setPoDate(po.date); setPoValue(po.value);
     if (po.projectName) setProjectName(po.projectName);
     if (po.projectLocation) setProjectLocation(po.projectLocation);
     if (po.items.length && !items.some((i) => i.description.trim())) setItems(po.items.map((i) => ({ ...i })));
@@ -133,8 +137,8 @@ function DnDialog({ note, fromPo, fromInvoice, onClose }: { note: DeliveryNote |
     if (id === NONE) { setInvoiceId(""); return; }
     const inv = invoices.find((i) => i.id === id);
     if (!inv) return;
-    setInvoiceId(inv.id);
     if (inv.clientId !== clientId) pickClient(inv.clientId);
+    setInvoiceId(inv.id);
     if (!projectName) setProjectName(inv.projectName);
     if (!poNo && inv.lpoNo) { setPoNo(inv.lpoNo); setPoValue(inv.lpoValue); }
     if (!items.some((i) => i.description.trim())) setItems(inv.items.map((i) => ({ description: i.description, qty: i.qty, unit: i.unit })));

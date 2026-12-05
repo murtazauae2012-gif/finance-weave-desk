@@ -1,3 +1,6 @@
 - [x] Add and verify default-on Auto Amount Width for invoice and quotation preview/print.
 - [x] Add Lock Page Margins with cross-document/session persistence and disabled locked controls.
 - [x] Test locked margins, unlocking, and unchanged defaults.
+- [x] Add Delivery Notes and client Purchase Orders without reordering existing navigation.
+- [x] Connect delivery notes to invoices and purchase orders with pre-filled project details.
+- [x] Verify creation, links, and delivery-note preview/PDF with existing page settings.

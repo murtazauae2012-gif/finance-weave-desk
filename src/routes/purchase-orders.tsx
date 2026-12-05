@@ -17,6 +17,10 @@ export const Route = createFileRoute("/purchase-orders")({
   head: () => ({ meta: [
     { title: "Purchase Orders | Meridian Fabrications" },
     { name: "description", content: "Record client purchase orders and LPOs linked to delivery notes and invoices." },
+    { property: "og:title", content: "Purchase Orders | Meridian Fabrications" },
+    { property: "og:description", content: "Record client purchase orders and LPOs linked to delivery notes and invoices." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: PurchaseOrders,
 });
@@ -51,7 +55,7 @@ function PurchaseOrders() {
                   <td className="px-4 py-3 text-right tabular-nums">{money(po.value, settings.currency)}</td>
                   <td className="px-4 py-3 text-xs space-y-0.5">
                     {dns.map((d) => <div key={d.id}><Link to="/delivery-notes" search={{ view: d.id }} className="text-primary hover:underline font-mono">{d.no}</Link></div>)}
-                    {invs.map((i) => <div key={i.id} className="font-mono text-muted-foreground">{i.no}</div>)}
+                    {invs.map((i) => <div key={i.id}><Link to="/invoices" search={{ view: i.id }} className="font-mono text-primary hover:underline">{i.no}</Link></div>)}
                     {dns.length === 0 && invs.length === 0 && <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="px-4 py-3"><div className="flex justify-end gap-1">

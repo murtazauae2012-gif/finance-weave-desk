@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/kpi-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,15 +18,17 @@ import {
   useStore, money, invoiceSubtotal, invoiceTax, invoiceTotal,
   invoicePaid, invoiceOutstanding, type Invoice, type LineItem, type Payment,
 } from "@/lib/store";
-import { Plus, Trash2, Eye, CreditCard, Receipt, Pencil, FileText } from "lucide-react";
+import { Plus, Trash2, Eye, CreditCard, Receipt, Pencil, FileText, Truck } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { DocumentDialog, PrintInvoice, PrintVoucher } from "@/components/print-docs";
 import { toast } from "sonner";
+import { InvoiceDeliveryLinks } from "@/components/invoice-delivery-links";
 
 export const Route = createFileRoute("/invoices")({
+  validateSearch: (s: Record<string, unknown>): { view?: string } => ({ view: typeof s["view"] === "string" ? s["view"] : undefined }),
   head: () => ({ meta: [
     { title: "Invoices | Meridian Fabrications" },
     { name: "description", content: "Manage project invoices, payment receipts and printable tax documents." },
@@ -40,11 +42,18 @@ export const Route = createFileRoute("/invoices")({
 
 function Invoices() {
   const { invoices, clients, products, settings, addInvoice, updateInvoice, deleteInvoice, addPayment } = useStore();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/invoices" });
+  const [deliveryInv, setDeliveryInv] = useState<Invoice | null>(null);
   const [viewInv, setViewInv] = useState<Invoice | null>(null);
   const [payInv, setPayInv] = useState<Invoice | null>(null);
   const [editInv, setEditInv] = useState<Invoice | null>(null);
   const [delInv, setDelInv] = useState<Invoice | null>(null);
   const [voucherOf, setVoucherOf] = useState<{ invoice: Invoice; payment: Payment } | null>(null);
+
+  useEffect(() => {
+    if (search.view) setViewInv(invoices.find((i) => i.id === search.view) ?? null);
+  }, [search.view, invoices]);
 
   return (
     <div>
@@ -92,6 +101,7 @@ function Invoices() {
                         <div className="flex gap-1 justify-end">
                           <Button size="sm" variant="ghost" onClick={() => setPayInv(iv)}><CreditCard className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => setViewInv(iv)}><Eye className="h-4 w-4" /></Button>
+                          <Button size="sm" variant="ghost" title="Delivery notes" onClick={() => setDeliveryInv(iv)}><Truck className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" title="Edit invoice" onClick={() => setEditInv(iv)}><Pencil className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" title="Delete invoice" className="text-destructive hover:text-destructive" onClick={() => setDelInv(iv)}><Trash2 className="h-4 w-4" /></Button>
                           {iv.payments.length > 0 && (
@@ -111,12 +121,13 @@ function Invoices() {
         </CardContent>
       </Card>
 
-      <DocumentDialog open={!!viewInv} onClose={() => setViewInv(null)} initialLetterhead={viewInv?.prePrintedLetterhead}>
+      <DocumentDialog open={!!viewInv} onClose={() => { setViewInv(null); if (search.view) navigate({ to: ".", search: {} }); }} initialLetterhead={viewInv?.prePrintedLetterhead}>
         {viewInv && <PrintInvoice invoice={viewInv} />}
       </DocumentDialog>
       <DocumentDialog open={!!voucherOf} onClose={() => setVoucherOf(null)}>
         {voucherOf && <PrintVoucher invoice={voucherOf.invoice} payment={voucherOf.payment} />}
       </DocumentDialog>
+      {deliveryInv && <InvoiceDeliveryLinks invoice={deliveryInv} onClose={() => setDeliveryInv(null)} />}
       {payInv && (
         <PaymentDialog
           invoice={payInv}
