@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { YearlyPdfExport } from "@/components/yearly-pdf-export";
+import { availableYears, selectYear } from "@/lib/yearly-export";
 import { PageHeader, KpiCard } from "@/components/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -22,7 +25,13 @@ export const Route = createFileRoute("/reports")({
 });
 
 function Reports() {
-  const { invoices, expenses, settings, clients } = useStore();
+  const { invoices: allInvoices, expenses: allExpenses, quotations, deliveryNotes, purchaseOrders, settings, clients } = useStore();
+  const source = useMemo(() => ({ invoices: allInvoices, expenses: allExpenses, quotations, deliveryNotes, purchaseOrders }), [allInvoices, allExpenses, quotations, deliveryNotes, purchaseOrders]);
+  const years = useMemo(() => availableYears(source), [source]);
+  const [chosenYear, setChosenYear] = useState("");
+  const year = years.includes(chosenYear) ? chosenYear : years[0] ?? "";
+  const selected = useMemo(() => selectYear(source, year), [source, year]);
+  const { invoices, expenses } = selected;
 
   const detectEmirate = (text: string): string => {
     const t = (text || "").toLowerCase();
@@ -40,7 +49,7 @@ function Reports() {
     return c ? detectEmirate(c.address) : "Other";
   };
   const invoiceEmirate = (invoiceId: string) => {
-    const iv = invoices.find((x) => x.id === invoiceId);
+    const iv = allInvoices.find((x) => x.id === invoiceId);
     return iv ? clientEmirate(iv.clientId) : "General / Overhead";
   };
 
@@ -74,6 +83,8 @@ function Reports() {
   return (
     <div>
       <PageHeader title="Reports" description="VAT summary, revenue trend, and expense analysis." />
+
+      <YearlyPdfExport years={years} year={year} onYearChange={setChosenYear} records={selected} clients={clients} settings={settings} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <KpiCard label="Output VAT (Collected)" value={money(outputVat, settings.currency)} icon={TrendingUp} tone="success" />

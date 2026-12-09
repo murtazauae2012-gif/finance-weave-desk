@@ -70,6 +70,12 @@
 }
 
 :root {
+  /* Yearly export uses the existing document palette, independent of screen theme. */
+  --yearly-pdf-header: #0f766e;
+  --yearly-pdf-banner: #0f172a;
+  --yearly-pdf-ink: #222222;
+  --yearly-pdf-paper: #ffffff;
+  --yearly-pdf-border: #cccccc;
   --radius: 0.625rem;
   --background: oklch(0.98 0.005 200);
   --foreground: oklch(0.22 0.02 240);

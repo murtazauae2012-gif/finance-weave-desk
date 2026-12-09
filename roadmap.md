@@ -4,3 +4,5 @@
 - [x] Add Delivery Notes and client Purchase Orders without reordering existing navigation.
 - [x] Connect delivery notes to invoices and purchase orders with pre-filled project details.
 - [x] Verify creation, links, and delivery-note preview/PDF with existing page settings.
+- [ ] Add year-filtered Reports and a chunked yearly summary/records PDF export.
+- [ ] Verify yearly filtering, calculations, progress, download contents, and unchanged document printing.

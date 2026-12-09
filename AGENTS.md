@@ -14,3 +14,4 @@
 - Keep delivery-note relationships on each delivery note and reuse the shared document dialog/sheet for printing; this avoids changing existing invoice, quotation, or statement layouts.
 - Purchase Orders represent client PO/LPO references, not supplier purchasing or inventory; their project details prefill delivery notes.
 - Copy source details with the pure delivery-note prefill helper so generated delivery quantities cannot mutate invoice or purchase-order items.
+- Keep yearly exports separate from single-document print infrastructure; filter by record date before PDF generation, process bounded batches, and prepare a downloadable blob before the download click to preserve mobile browser activation.
