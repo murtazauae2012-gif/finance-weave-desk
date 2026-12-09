@@ -144,7 +144,7 @@ function SignatureBlock({ left, right }: { left: string; right: string }) {
 /* ---------- DELIVERY NOTE ---------- */
 
 export function PrintDeliveryNote({ note }: { note: DeliveryNote }) {
-  const { clients, invoices, settings } = useStore();
+  const { clients, invoices } = useStore();
   const client = clients.find((c) => c.id === note.clientId);
   const invoice = invoices.find((i) => i.id === note.invoiceId);
   return (
@@ -175,8 +175,8 @@ export function PrintDeliveryNote({ note }: { note: DeliveryNote }) {
           </tr>
           <tr>
             <td className={rowLabel}>Project Location:</td><td>{note.projectLocation || "—"}</td>
-            <td className={rowLabel}>{invoice ? "Invoice No:" : "PO Value:"}</td>
-            <td className={invoice ? "font-mono" : "tabular-nums"}>{invoice ? invoice.no : note.poValue ? money(note.poValue, settings.currency) : "—"}</td>
+            <td className={rowLabel}>{invoice ? "Invoice No:" : ""}</td>
+            <td className={invoice ? "font-mono" : "tabular-nums"}>{invoice ? invoice.no : ""}</td>
           </tr>
         </tbody>
       </table>

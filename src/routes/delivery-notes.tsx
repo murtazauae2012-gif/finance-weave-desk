@@ -182,7 +182,7 @@ function DnDialog({ note, fromPo, fromInvoice, onClose }: { note: DeliveryNote |
               <SelectContent><SelectItem value={NONE}>— None —</SelectItem>{clientPos.map((p) => <SelectItem key={p.id} value={p.id}>{p.poNo}</SelectItem>)}</SelectContent></Select></div>
           <div className="space-y-1.5"><Label>PO / LPO Number</Label><Input value={poNo} onChange={(e) => setPoNo(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>PO Date</Label><Input type="date" value={poDate} onChange={(e) => setPoDate(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label>PO Value ({settings.currency})</Label><Input type="number" min={0} value={poValue} onChange={(e) => setPoValue(+e.target.value)} /></div>
+          <div aria-hidden="true" />
           <div className="space-y-1.5"><Label>Linked Invoice</Label>
             <Select value={invoiceId || NONE} onValueChange={pickInvoice}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value={NONE}>— None —</SelectItem>{clientInvs.map((i) => <SelectItem key={i.id} value={i.id}>{i.no} · {i.projectName}</SelectItem>)}</SelectContent></Select></div>
