@@ -19,9 +19,9 @@ const items = [
   { title: "Expenses", url: "/expenses", icon: Receipt },
   { title: "Reports", url: "/reports", icon: BarChart3 },
   { title: "Statements", url: "/statements", icon: BookOpen },
-  { title: "Settings", url: "/settings", icon: SettingsIcon },
   { title: "Delivery Notes", url: "/delivery-notes", icon: Truck },
   { title: "Purchase Orders", url: "/purchase-orders", icon: ClipboardList },
+  { title: "Settings", url: "/settings", icon: SettingsIcon },
 ];
 
 export function AppSidebar() {
