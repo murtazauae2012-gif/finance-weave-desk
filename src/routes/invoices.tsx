@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/kpi-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,8 @@ import {
 import { DocumentDialog, PrintInvoice, PrintVoucher } from "@/components/print-docs";
 import { toast } from "sonner";
 import { InvoiceDeliveryLinks } from "@/components/invoice-delivery-links";
+import { InvoiceYearPdfExport } from "@/components/invoice-year-pdf-export";
+import { invoiceYears, invoicesForYear, invoiceYearSummary } from "@/lib/invoice-year-export";
 
 export const Route = createFileRoute("/invoices")({
   validateSearch: (s: Record<string, unknown>): { view?: string } => ({ view: typeof s["view"] === "string" ? s["view"] : undefined }),
@@ -50,6 +52,11 @@ function Invoices() {
   const [editInv, setEditInv] = useState<Invoice | null>(null);
   const [delInv, setDelInv] = useState<Invoice | null>(null);
   const [voucherOf, setVoucherOf] = useState<{ invoice: Invoice; payment: Payment } | null>(null);
+  const years = useMemo(() => invoiceYears(invoices), [invoices]);
+  const [year, setYear] = useState("");
+  const selectedYear = year || years[0] || "";
+  const yearInvoices = useMemo(() => selectedYear ? invoicesForYear(invoices, selectedYear) : invoices, [invoices, selectedYear]);
+  const yearSummary = invoiceYearSummary(yearInvoices);
 
   useEffect(() => {
     if (search.view) setViewInv(invoices.find((i) => i.id === search.view) ?? null);
@@ -60,6 +67,20 @@ function Invoices() {
       <PageHeader title="Invoices" description="Tax invoices linked to clients, projects and LPOs.">
         <NewInvoiceDialog onCreate={(payload) => { addInvoice(payload); toast.success("Invoice created"); }} />
       </PageHeader>
+
+      <div className="mb-6 space-y-3 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Label htmlFor="invoice-year">Year</Label>
+          <Select value={selectedYear} onValueChange={setYear} disabled={!years.length}>
+            <SelectTrigger id="invoice-year" className="w-32" aria-label="Invoice year"><SelectValue placeholder="No years" /></SelectTrigger>
+            <SelectContent>{years.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+          </Select>
+          <InvoiceYearPdfExport year={selectedYear} invoices={yearInvoices} clients={clients} settings={settings} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {yearSummary.count} invoices{selectedYear ? ` in ${selectedYear}` : ""} · Subtotal {money(yearSummary.subtotal, settings.currency)} · VAT {money(yearSummary.vat, settings.currency)} · Grand Total {money(yearSummary.total, settings.currency)} · Paid {money(yearSummary.paid, settings.currency)} · Outstanding {money(yearSummary.outstanding, settings.currency)}
+        </p>
+      </div>
 
       <Card>
         <CardContent className="p-0">
@@ -78,7 +99,7 @@ function Invoices() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {invoices.map((iv) => {
+                {yearInvoices.map((iv) => {
                   const c = clients.find((x) => x.id === iv.clientId);
                   const out = invoiceOutstanding(iv);
                   return (
@@ -115,6 +136,7 @@ function Invoices() {
                     </tr>
                   );
                 })}
+                {!yearInvoices.length && <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">No invoices found{selectedYear ? ` for ${selectedYear}` : ""}.</td></tr>}
               </tbody>
             </table>
           </div>
