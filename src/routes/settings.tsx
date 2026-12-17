@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { PageHeader } from "@/components/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
+import { TypographyLayoutSettings } from "@/components/typography-layout-settings";
+import { defaultDocumentLayout } from "@/lib/typography-layout";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [
@@ -100,6 +102,10 @@ function SettingsPage() {
   const { settings, updateSettings } = useStore();
   const [f, setF] = useState(settings);
 
+  useEffect(() => {
+    setF((prev) => ({ ...prev, documentLayout: settings.documentLayout }));
+  }, [settings.documentLayout]);
+
   return (
     <div className="max-w-3xl">
       <PageHeader title="Settings" description="Company profile, currency, VAT and invoice footer." />
@@ -125,6 +131,17 @@ function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <TypographyLayoutSettings
+          value={f.documentLayout}
+          onChange={(documentLayout) => setF({ ...f, documentLayout })}
+          onReset={() => {
+            const documentLayout = defaultDocumentLayout();
+            setF((prev) => ({ ...prev, documentLayout }));
+            updateSettings({ documentLayout });
+            toast.success("Typography and layout reset to defaults");
+          }}
+        />
 
         <Card>
           <CardHeader><CardTitle className="text-base">Custom Letterhead</CardTitle></CardHeader>

@@ -1,5 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { PAGE_MARGIN_LOCK_KEY, parseLockedPageMargins, type LockedPageMargins } from "@/lib/locked-page-margins";
+import {
+  DOCUMENT_LAYOUT_STORAGE_KEY,
+  defaultDocumentLayout,
+  parseDocumentLayout,
+  type DocumentLayoutSettings,
+} from "@/lib/typography-layout";
 
 export type ExpenseCategory = "Material" | "Petrol" | "Rent" | "Other";
 export type QuoteStatus = "Draft" | "Sent" | "Approved" | "Rejected";
@@ -149,6 +155,7 @@ export interface Settings {
   pageMarginLeft: number;
   pageMarginRight: number;
   autoAmountWidth: boolean;
+  documentLayout: DocumentLayoutSettings;
   lockedPageMargins?: LockedPageMargins | null;
   nextInvoiceNo: string;
   nextQuotationNo: string;
@@ -305,6 +312,7 @@ const seedSettings: Settings = {
   pageMarginLeft: 12,
   pageMarginRight: 12,
   autoAmountWidth: true,
+  documentLayout: defaultDocumentLayout(),
   nextInvoiceNo: "INV-0004",
   nextQuotationNo: "QTN-0005",
   nextDeliveryNoteNo: "DN-0001",
@@ -371,14 +379,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [purchaseOrders, setPurchaseOrders] = useState(seedPurchaseOrders);
   const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
   const [marginLockLoaded, setMarginLockLoaded] = useState(false);
+  const [documentLayoutLoaded, setDocumentLayoutLoaded] = useState(false);
 
   useEffect(() => {
     try {
       const lockedPageMargins = parseLockedPageMargins(localStorage.getItem(PAGE_MARGIN_LOCK_KEY));
-      if (lockedPageMargins) setSettings((prev) => ({ ...prev, lockedPageMargins, pageMarginLeft: lockedPageMargins.left, pageMarginRight: lockedPageMargins.right }));
+      const documentLayout = parseDocumentLayout(localStorage.getItem(DOCUMENT_LAYOUT_STORAGE_KEY));
+      setSettings((prev) => ({
+        ...prev,
+        documentLayout,
+        ...(lockedPageMargins ? { lockedPageMargins, pageMarginLeft: lockedPageMargins.left, pageMarginRight: lockedPageMargins.right } : {}),
+      }));
     } catch { /* Browser storage may be unavailable; retain original defaults. */ }
     setMarginLockLoaded(true);
+    setDocumentLayoutLoaded(true);
   }, []);
+
+  useEffect(() => {
+    if (!documentLayoutLoaded) return;
+    try {
+      localStorage.setItem(DOCUMENT_LAYOUT_STORAGE_KEY, JSON.stringify(settings.documentLayout));
+    } catch { /* Keep the in-session layout when browser storage is unavailable. */ }
+  }, [documentLayoutLoaded, settings.documentLayout]);
 
   useEffect(() => {
     if (!marginLockLoaded) return;

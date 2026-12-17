@@ -1,25 +1,35 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { amountColumnWidths } from "@/lib/amount-column-widths";
 import { Printer, X } from "lucide-react";
+import { DocumentItemsTable } from "@/components/document-items-table";
 import {
   useStore, money, invoiceSubtotal, invoiceTax, invoiceTotal,
   invoicePaid, invoiceOutstanding, quoteSubtotal, quoteTotal,
-  type Invoice, type Quotation, type Payment, type Client, type DeliveryNote,
+  type Invoice, type Quotation, type Payment, type Client, type DeliveryNote, type PurchaseOrder,
 } from "@/lib/store";
 
 /* ---------- shared sheet chrome ---------- */
 
-function Sheet({ children, landscape = false }: { children: ReactNode; landscape?: boolean }) {
+function Sheet({ children, landscape = false, typography = false }: { children: ReactNode; landscape?: boolean; typography?: boolean }) {
   const { settings } = useStore();
+  const rowPadding = settings.documentLayout.rowDensity === "compact" ? 3 : settings.documentLayout.rowDensity === "relaxed" ? 10 : 6;
   return (
     <div
-      className={`print-sheet relative isolate bg-white text-black mx-auto${landscape ? " print-sheet-landscape" : ""}`}
-      style={{ width: landscape ? "297mm" : "210mm", maxWidth: "100%", minHeight: landscape ? "210mm" : "297mm", padding: "14mm calc(var(--page-right, 12mm) + 2mm) 14mm calc(var(--page-left, 12mm) + 2mm)", fontFamily: "'Helvetica Neue', Arial, sans-serif" }}
+      className={`print-sheet relative isolate bg-white text-black mx-auto${landscape ? " print-sheet-landscape" : ""}${typography ? " typography-document" : ""}`}
+      style={{
+        width: landscape ? "297mm" : "210mm",
+        maxWidth: "100%",
+        minHeight: landscape ? "210mm" : "297mm",
+        padding: "14mm calc(var(--page-right, 12mm) + 2mm) 14mm calc(var(--page-left, 12mm) + 2mm)",
+        fontFamily: "'Helvetica Neue', Arial, sans-serif",
+        fontSize: typography ? `${settings.documentLayout.fontSize}px` : undefined,
+        ["--document-font-size" as string]: `${settings.documentLayout.fontSize}px`,
+        ["--document-row-y" as string]: `${rowPadding}px`,
+      }}
     >
       {settings.letterhead && (
         // Only shown when the preview dialog is in letterhead mode (see styles.css)
@@ -77,35 +87,6 @@ const numberOnly = (value: number) =>
 
 /** Line-item amounts are printed as plain numbers (no "AED" prefix). */
 const aed = numberOnly;
-
-function useAmountColumns(unitPrices: number[], totals: number[], enabled: boolean) {
-  const ref = useRef<HTMLTableElement>(null);
-  const [widths, setWidths] = useState<{ unitPrice: number; totalAmount: number } | null>(null);
-  const figures = JSON.stringify([unitPrices.map(aed), totals.map(aed)]);
-  useEffect(() => {
-    if (!enabled) return;
-    const table = ref.current;
-    const cell = table?.querySelector("tbody td");
-    const header = table?.querySelector("thead th");
-    if (!cell || !header) return;
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const bodyStyle = getComputedStyle(cell);
-    const headerStyle = getComputedStyle(header);
-    const measure = (text: string, bold: boolean) => {
-      context.font = `${bold ? "700" : bodyStyle.fontWeight} ${bodyStyle.fontSize} ${bodyStyle.fontFamily}`;
-      const bodyWidth = context.measureText(text).width;
-      context.font = `${headerStyle.fontWeight} ${headerStyle.fontSize} ${headerStyle.fontFamily}`;
-      const headerWidth = context.measureText(text).width + Math.max(0, parseFloat(headerStyle.letterSpacing) || 0) * text.length;
-      return Math.max(bodyWidth, headerWidth);
-    };
-    const [prices, amounts] = JSON.parse(figures) as [string[], string[]];
-    const padding = parseFloat(bodyStyle.paddingLeft) + parseFloat(bodyStyle.paddingRight) + 4;
-    setWidths(amountColumnWidths(prices, amounts, measure, padding));
-  }, [enabled, figures]);
-  return { ref, widths: enabled ? widths : null };
-}
 
 const SMALL_NUMBERS = [
   "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",

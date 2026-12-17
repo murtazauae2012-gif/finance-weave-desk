@@ -206,6 +206,27 @@
   pointer-events: none;
 }
 
+/* Typography & Layout settings affect only item-based business documents. */
+.typography-document .document-items-table {
+  font-size: var(--document-font-size, 14px);
+}
+.typography-document .document-items-table .document-cell-head {
+  font-size: 0.85em;
+}
+.typography-document .document-items-table .document-cell-body {
+  font-size: 1em;
+  padding-top: var(--document-row-y, 6px);
+  padding-bottom: var(--document-row-y, 6px);
+}
+.typography-document .document-copy {
+  font-size: 0.85em;
+}
+.document-table-continuation {
+  break-before: page;
+  page-break-before: always;
+  margin-top: 10mm;
+}
+
 /* Print / PDF export: hide app UI and render only the .print-sheet (A4) */
 @media print {
   @page { size: A4; margin: 12mm 0; @bottom-right { content: "Page " counter(page) " of " counter(pages); padding-right: 12mm; font-size: 8pt; color: #64748b; } }
@@ -287,6 +308,10 @@
   }
   .print-dialog.has-letterhead-image .print-sheet-landscape .letterhead-bg {
     height: 210mm;
+  }
+
+  .document-table-continuation {
+    margin-top: 0;
   }
 
   .print-sheet table,

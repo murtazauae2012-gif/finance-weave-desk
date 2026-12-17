@@ -8,3 +8,6 @@
 - [x] Verify yearly filtering, calculations, progress, download contents, and unchanged document printing.
 - [x] Add invoice-year filtering, summary, and combined full-invoice PDF download.
 - [x] Verify invoice filtering, batched PDF generation, page starts, and unchanged single-invoice printing.
+- [ ] Add persistent Typography & Layout settings below Company Profile.
+- [ ] Apply font size, column visibility/order, custom columns, row density and item pagination to document previews/printing.
+- [ ] Verify settings persistence, drag ordering, print pagination and unchanged default document structure.
