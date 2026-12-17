@@ -6,5 +6,5 @@
 - [x] Verify creation, links, and delivery-note preview/PDF with existing page settings.
 - [x] Add year-filtered Reports and a chunked yearly summary/records PDF export.
 - [x] Verify yearly filtering, calculations, progress, download contents, and unchanged document printing.
-- [ ] Add invoice-year filtering, summary, and combined full-invoice PDF download.
-- [ ] Verify invoice filtering, batched PDF generation, page starts, and unchanged single-invoice printing.
+- [x] Add invoice-year filtering, summary, and combined full-invoice PDF download.
+- [x] Verify invoice filtering, batched PDF generation, page starts, and unchanged single-invoice printing.
