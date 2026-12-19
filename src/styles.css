@@ -219,7 +219,13 @@
   padding-bottom: var(--document-row-y, 6px);
 }
 .typography-document .document-copy {
-  font-size: 0.85em;
+  font-size: 1em;
+}
+.typography-document > :not(.digital-header):not(.document-title) {
+  font-size: inherit;
+}
+.typography-document > :not(.digital-header):not(.document-title) :is(td, div, ol) {
+  font-size: inherit;
 }
 .document-table-continuation {
   break-before: page;
@@ -312,6 +318,11 @@
 
   .document-table-continuation {
     margin-top: 0;
+  }
+
+  .print-sheet .document-items-table {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
   }
 
   .print-sheet table,

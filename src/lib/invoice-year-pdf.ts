@@ -3,6 +3,7 @@ import { autoTable } from "jspdf-autotable";
 import { invoiceSubtotal, invoiceTax, invoiceTotal, invoicePaid, invoiceOutstanding, type Invoice, type Settings } from "./store";
 import { invoiceYearSummary, recordChunks, type InvoiceExportClients } from "./invoice-year-export";
 import type { PdfTheme } from "./yearly-pdf";
+import { chunkDocumentRows, visibleDocumentColumns } from "./typography-layout";
 
 const amount = (value: number) => new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -85,7 +86,7 @@ export async function generateInvoiceYearPdf(
           ["Project Name:", invoice.projectName, "LPO Number:", invoice.lpoNo || "—"],
           ["LPO Value:", invoice.lpoValue ? amount(invoice.lpoValue) : "—", "", ""],
         ],
-        styles: { font: "helvetica", fontSize: 8.5, cellPadding: 1.2, textColor: theme.ink, overflow: "linebreak" },
+        styles: { font: "helvetica", fontSize: settings.documentLayout.fontSize * 0.75, cellPadding: 1.2, textColor: theme.ink, overflow: "linebreak" },
         columnStyles: {
           0: { cellWidth: 28, fontStyle: "bold", textColor: theme.header },
           1: { cellWidth: 70 },
@@ -97,35 +98,42 @@ export async function generateInvoiceYearPdf(
       });
       const detailsTable = (pdf as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable;
 
+      const layout = settings.documentLayout;
+      const columns = visibleDocumentColumns(layout, "invoice");
+      const itemPages = chunkDocumentRows(invoice.items, layout.rowsPerPage);
+      for (const [pageIndex, pageItems] of itemPages.entries()) {
+        if (pageIndex > 0) pdf.addPage();
+        if (columns.length) autoTable(pdf, {
+          startY: pageIndex === 0 ? (detailsTable?.finalY ?? 82) + 4 : 53,
+          theme: "grid",
+          head: [columns.map((column) => column.label.toUpperCase())],
+          body: pageItems.map((item, index) => columns.map((column) => {
+            if (column.id === "itemNo") return String(pageIndex * layout.rowsPerPage + index + 1);
+            if (column.id === "description") return item.description;
+            if (column.id === "quantity") return String(item.qty);
+            if (column.id === "unitPrice") return amount(item.unitPrice);
+            if (column.id === "vatPercent") return `${invoice.taxRate}%`;
+            if (column.id === "totalAmount") return amount(item.qty * item.unitPrice);
+            return column.defaultValue || "—";
+          })),
+          styles: { font: "helvetica", fontSize: layout.fontSize * 0.75, cellPadding: { top: layout.rowDensity === "compact" ? 0.8 : layout.rowDensity === "relaxed" ? 2.6 : 1.6, bottom: layout.rowDensity === "compact" ? 0.8 : layout.rowDensity === "relaxed" ? 2.6 : 1.6, left: 2, right: 2 }, textColor: theme.ink, lineColor: theme.border, overflow: "linebreak" },
+          headStyles: { fillColor: theme.header, textColor: theme.paper, fontStyle: "bold", fontSize: layout.fontSize * 0.75 * 0.85 },
+          margin: { left: 12, right: 12, top: 51, bottom: 18 },
+          rowPageBreak: "avoid",
+          didDrawPage: () => companyHeader(subtitle),
+        });
+      }
       autoTable(pdf, {
-        startY: (detailsTable?.finalY ?? 82) + 4,
+        startY: ((pdf as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 90) + 2,
         theme: "grid",
-        head: [["#", "DESCRIPTION & SPECIFICATIONS", "QTY", "UNIT PRICE", "TOTAL AMOUNT"]],
         body: [
-          ...invoice.items.map((item, index) => [
-            String(index + 1), item.description, String(item.qty), amount(item.unitPrice), amount(item.qty * item.unitPrice),
-          ]),
-          ["", "", "", "Subtotal:", amount(invoiceSubtotal(invoice))],
-          ["", "", "", `VAT (${invoice.taxRate}%):`, amount(invoiceTax(invoice))],
-          ["", "", "", "GRAND TOTAL:", amount(invoiceTotal(invoice))],
+          ["Subtotal:", amount(invoiceSubtotal(invoice))],
+          [`VAT (${invoice.taxRate}%):`, amount(invoiceTax(invoice))],
+          ["GRAND TOTAL:", amount(invoiceTotal(invoice))],
         ],
-        styles: { font: "helvetica", fontSize: 8.5, cellPadding: 2, textColor: theme.ink, lineColor: theme.border, overflow: "linebreak" },
-        headStyles: { fillColor: theme.header, textColor: theme.paper, fontStyle: "bold", fontSize: 8 },
-        columnStyles: {
-          0: { cellWidth: 10, halign: "center" },
-          1: { cellWidth: 98 },
-          2: { cellWidth: 14, halign: "center" },
-          3: { cellWidth: 30, halign: "right" },
-          4: { cellWidth: 34, halign: "right" },
-        },
-        didParseCell: (data) => {
-          if (data.section === "body" && data.row.index >= invoice.items.length) {
-            data.cell.styles.fontStyle = "bold";
-            if (data.row.index === invoice.items.length + 2) data.cell.styles.fillColor = theme.banner === "#0f172a" ? "#e6f4f2" : theme.paper;
-          }
-        },
-        margin: { left: 12, right: 12, top: 51, bottom: 18 },
-        rowPageBreak: "avoid",
+        styles: { font: "helvetica", fontSize: layout.fontSize * 0.75, cellPadding: 2, textColor: theme.ink, lineColor: theme.border },
+        columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right" } },
+        margin: { left: 110, right: 12, top: 51, bottom: 18 },
         didDrawPage: () => companyHeader(subtitle),
       });
 

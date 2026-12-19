@@ -129,7 +129,7 @@ export function PrintDeliveryNote({ note }: { note: DeliveryNote }) {
   const client = clients.find((c) => c.id === note.clientId);
   const invoice = invoices.find((i) => i.id === note.invoiceId);
   return (
-    <Sheet>
+    <Sheet typography>
       <CompanyHeader subtitle="DELIVERY NOTE" />
       <DocumentTitle title="DELIVERY NOTE" />
 
@@ -162,32 +162,7 @@ export function PrintDeliveryNote({ note }: { note: DeliveryNote }) {
         </tbody>
       </table>
 
-      <table className="w-full border-collapse">
-        <colgroup>
-          <col style={{ width: "6%" }} />
-          <col style={{ width: "70%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "12%" }} />
-        </colgroup>
-        <thead>
-          <tr style={headBg}>
-            <th className={cellHead}>#</th>
-            <th className={cellHead + " text-left"}>Description &amp; Specifications</th>
-            <th className={cellHead}>Qty</th>
-            <th className={cellHead}>Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {note.items.map((r, i) => (
-            <tr key={i}>
-              <td className={cellBody + " text-center"}>{i + 1}</td>
-              <td className={cellBody + " text-left whitespace-normal break-words"}>{r.description}</td>
-              <td className={cellBody + " text-center tabular-nums"}>{r.qty}</td>
-              <td className={cellBody + " text-center"}>{r.unit}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DocumentItemsTable items={note.items} kind="deliveryNote" taxRate={0} />
 
       {note.notes && (
         <div className="mt-4 avoid-break">
@@ -219,14 +194,32 @@ export function PrintDeliveryNote({ note }: { note: DeliveryNote }) {
 
 /* ---------- INVOICE ---------- */
 
+export function PrintPurchaseOrder({ order }: { order: PurchaseOrder }) {
+  const { clients, settings } = useStore();
+  const client = clients.find((item) => item.id === order.clientId);
+  return (
+    <Sheet typography>
+      <CompanyHeader subtitle="PURCHASE ORDER / LPO" />
+      <DocumentTitle title="PURCHASE ORDER / LPO" />
+      <div className="mb-2 text-xs font-bold uppercase" style={{ color: "#0f766e" }}>Client &amp; Project Details</div>
+      <table className="w-full text-[13px] mb-4"><tbody>
+        <tr><td className={rowLabel}>Client Name:</td><td>{client?.name}</td><td className={rowLabel}>PO / LPO No:</td><td>{order.poNo}</td></tr>
+        <tr><td className={rowLabel}>Contact Person:</td><td>{client?.contact}</td><td className={rowLabel}>PO Date:</td><td>{order.date}</td></tr>
+        <tr><td className={rowLabel}>Project Name:</td><td>{order.projectName}</td><td className={rowLabel}>PO Value:</td><td>{money(order.value, settings.currency)}</td></tr>
+        <tr><td className={rowLabel}>Project Location:</td><td>{order.projectLocation || "—"}</td><td className={rowLabel}>TRN No:</td><td>{client?.trnNo || "—"}</td></tr>
+      </tbody></table>
+      <DocumentItemsTable items={order.items} kind="purchaseOrder" taxRate={0} />
+      {order.notes && <div className="mt-4 whitespace-pre-wrap">{order.notes}</div>}
+      <SignatureBlock left="Prepared By (Signature & Stamp)" right="Client Authorized Signature" />
+    </Sheet>
+  );
+}
+
 export function PrintInvoice({ invoice }: { invoice: Invoice }) {
   const { clients, settings } = useStore();
   const client = clients.find((c) => c.id === invoice.clientId);
-  const { ref, widths } = useAmountColumns(invoice.items.map((item) => item.unitPrice), [
-    ...invoice.items.map((item) => item.qty * item.unitPrice), invoiceSubtotal(invoice), invoiceTax(invoice), invoiceTotal(invoice),
-  ], settings.autoAmountWidth ?? true);
   return (
-    <Sheet>
+    <Sheet typography>
       <CompanyHeader subtitle="TAX INVOICE" />
       <DocumentTitle title="TAX INVOICE" />
 
@@ -260,53 +253,12 @@ export function PrintInvoice({ invoice }: { invoice: Invoice }) {
         </tbody>
       </table>
 
-      <table ref={ref} className={`w-full border-collapse${widths ? " table-fixed" : ""}`}>
-        <colgroup>
-          <col style={{ width: "5%" }} />
-          <col style={{ width: widths ? undefined : "63%" }} />
-          <col style={{ width: "8%" }} />
-          <col style={{ width: widths ? `${widths.unitPrice}px` : "11%" }} />
-          <col style={{ width: widths ? `${widths.totalAmount}px` : "13%" }} />
-        </colgroup>
-        <thead>
-          <tr style={headBg}>
-            <th className={cellHead}>#</th>
-            <th className={cellHead + " text-left"}>Description &amp; Specifications</th>
-            <th className={cellHead}>Qty</th>
-            <th className={cellHead + " text-right"}>Unit Price</th>
-            <th className={cellHead + " text-right"}>Total Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.items.map((r, i) => (
-            <tr key={i}>
-              <td className={cellBody + " text-center"}>{i + 1}</td>
-              <td className={cellBody + " text-left whitespace-normal break-words"}>{r.description}</td>
-              <td className={cellBody + " text-center tabular-nums"}>{r.qty}</td>
-              <td className={cellBody + " text-right tabular-nums"}>{aed(r.unitPrice)}</td>
-              <td className={cellBody + " text-right tabular-nums"}>{aed(r.qty * r.unitPrice)}</td>
-            </tr>
-          ))}
-          <tr>
-            <td colSpan={3} className="border-0"></td>
-            <td className={cellBody + " text-right font-semibold"}>Subtotal:</td>
-            <td className={cellBody + " text-right tabular-nums"}>{aed(invoiceSubtotal(invoice))}</td>
-          </tr>
-          <tr>
-            <td colSpan={3} className="border-0"></td>
-            <td className={cellBody + " text-right font-semibold"}>VAT ({invoice.taxRate}%):</td>
-            <td className={cellBody + " text-right tabular-nums"}>{aed(invoiceTax(invoice))}</td>
-          </tr>
-          <tr style={totalBg} className="avoid-break">
-            <td colSpan={1} className="border-0"></td>
-            <td colSpan={2} className="px-2 py-1.5 text-[11px] font-semibold italic text-left whitespace-normal break-words border-0">
-              {dirhamsInWords(invoiceTotal(invoice))}
-            </td>
-            <td className={cellBody + " text-right font-bold uppercase"}>Grand Total:</td>
-            <td className={cellBody + " text-right tabular-nums font-bold"}>{aed(invoiceTotal(invoice))}</td>
-          </tr>
-        </tbody>
-      </table>
+      <DocumentItemsTable
+        items={invoice.items}
+        kind="invoice"
+        taxRate={invoice.taxRate}
+        totals={{ subtotal: invoiceSubtotal(invoice), vat: invoiceTax(invoice), total: invoiceTotal(invoice), totalInWords: dirhamsInWords(invoiceTotal(invoice)) }}
+      />
 
       {invoice.notes && (
         <div className="mt-4 avoid-break">
@@ -333,11 +285,8 @@ export function PrintInvoice({ invoice }: { invoice: Invoice }) {
 export function PrintQuotation({ quotation }: { quotation: Quotation }) {
   const { clients, settings } = useStore();
   const client = clients.find((c) => c.id === quotation.clientId);
-  const { ref, widths } = useAmountColumns(quotation.items.map((item) => item.unitPrice), [
-    ...quotation.items.map((item) => item.qty * item.unitPrice), quoteSubtotal(quotation), quoteSubtotal(quotation) * quotation.taxRate / 100, quoteTotal(quotation),
-  ], settings.autoAmountWidth ?? true);
   return (
-    <Sheet>
+    <Sheet typography>
       <CompanyHeader subtitle="QUOTATION" />
       <DocumentTitle title="QUOTATION" />
 
@@ -366,53 +315,12 @@ export function PrintQuotation({ quotation }: { quotation: Quotation }) {
         </tbody>
       </table>
 
-      <table ref={ref} className={`w-full border-collapse${widths ? " table-fixed" : ""}`}>
-        <colgroup>
-          <col style={{ width: "5%" }} />
-          <col style={{ width: widths ? undefined : "63%" }} />
-          <col style={{ width: "8%" }} />
-          <col style={{ width: widths ? `${widths.unitPrice}px` : "11%" }} />
-          <col style={{ width: widths ? `${widths.totalAmount}px` : "13%" }} />
-        </colgroup>
-        <thead>
-          <tr style={headBg}>
-            <th className={cellHead}>#</th>
-            <th className={cellHead + " text-left"}>Description &amp; Specifications</th>
-            <th className={cellHead}>Qty</th>
-            <th className={cellHead + " text-right"}>Unit Price</th>
-            <th className={cellHead + " text-right"}>Total Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {quotation.items.map((r, i) => (
-            <tr key={i}>
-              <td className={cellBody + " text-center"}>{i + 1}</td>
-              <td className={cellBody + " text-left whitespace-normal break-words"}>{r.description}</td>
-              <td className={cellBody + " text-center tabular-nums"}>{r.qty}</td>
-              <td className={cellBody + " text-right tabular-nums"}>{aed(r.unitPrice)}</td>
-              <td className={cellBody + " text-right tabular-nums"}>{aed(r.qty * r.unitPrice)}</td>
-            </tr>
-          ))}
-          <tr>
-            <td colSpan={3} className="border-0"></td>
-            <td className={cellBody + " text-right font-semibold"}>Subtotal:</td>
-            <td className={cellBody + " text-right tabular-nums"}>{aed(quoteSubtotal(quotation))}</td>
-          </tr>
-          <tr>
-            <td colSpan={3} className="border-0"></td>
-            <td className={cellBody + " text-right font-semibold"}>VAT ({quotation.taxRate}%):</td>
-            <td className={cellBody + " text-right tabular-nums"}>{aed(quoteSubtotal(quotation) * quotation.taxRate / 100)}</td>
-          </tr>
-          <tr style={totalBg} className="avoid-break">
-            <td colSpan={1} className="border-0"></td>
-            <td colSpan={2} className="px-2 py-1.5 text-[11px] font-semibold italic text-left whitespace-normal break-words border-0">
-              {dirhamsInWords(quoteTotal(quotation))}
-            </td>
-            <td className={cellBody + " text-right font-bold uppercase"}>Grand Total:</td>
-            <td className={cellBody + " text-right tabular-nums font-bold"}>{aed(quoteTotal(quotation))}</td>
-          </tr>
-        </tbody>
-      </table>
+      <DocumentItemsTable
+        items={quotation.items}
+        kind="quotation"
+        taxRate={quotation.taxRate}
+        totals={{ subtotal: quoteSubtotal(quotation), vat: quoteSubtotal(quotation) * quotation.taxRate / 100, total: quoteTotal(quotation), totalInWords: dirhamsInWords(quoteTotal(quotation)) }}
+      />
 
       {quotation.notes && (
         <div className="mt-4 avoid-break">

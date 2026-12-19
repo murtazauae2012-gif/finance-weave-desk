@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Compute invoice and quotation amount-column widths with the shared pure sizing helper and browser font measurements; reuse those pixel widths in print so each document fits its actual figures without altering other templates.
-- Persist only the explicit page-margin lock in browser storage after hydration; shared settings restore its exact top/left/right values across document dialogs without changing unlocked defaults.
+- Persist the explicit page-margin lock and document typography preferences in separate browser-storage keys after hydration; restore locked margins exactly without changing unlocked defaults.
 - Keep delivery-note relationships on each delivery note and reuse the shared document dialog/sheet for printing; this avoids changing existing invoice, quotation, or statement layouts.
 - Purchase Orders represent client PO/LPO references, not supplier purchasing or inventory; their project details prefill delivery notes.
 - Copy source details with the pure delivery-note prefill helper so generated delivery quantities cannot mutate invoice or purchase-order items.

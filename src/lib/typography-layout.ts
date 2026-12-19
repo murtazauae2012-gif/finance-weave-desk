@@ -8,6 +8,7 @@ export interface DocumentColumn {
   label: string;
   visible: boolean;
   custom?: boolean;
+  defaultValue?: string;
 }
 
 export interface DocumentLayoutSettings {
@@ -103,9 +104,9 @@ export function parseDocumentLayout(value: string | null): DocumentLayoutSetting
       const customLabel = typeof item["label"] === "string" ? item["label"].trim().slice(0, 60) : "";
       columns.push({
         id,
-        label: standard?.label ?? customLabel ?? "Custom Column",
+        label: standard?.label ?? (customLabel || "Custom Column"),
         visible: typeof item["visible"] === "boolean" ? item["visible"] : true,
-        ...(custom ? { custom: true } : {}),
+        ...(custom ? { custom: true, defaultValue: typeof item["defaultValue"] === "string" ? item["defaultValue"].slice(0, 200) : "" } : {}),
       });
     }
     for (const column of fallback.columns) {

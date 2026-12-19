@@ -113,7 +113,10 @@ export function TypographyLayoutSettings({
                     onCheckedChange={(checked) => setColumns(value.columns.map((item) => item.id === column.id ? { ...item, visible: checked === true } : item))}
                   />
                   {column.custom ? (
-                    <Input aria-label={`Name for ${name}`} value={column.label} onChange={(event) => setColumns(value.columns.map((item) => item.id === column.id ? { ...item, label: event.target.value } : item))} className="h-7 min-w-0 flex-1" />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Input aria-label={`Name for ${name}`} maxLength={60} value={column.label} onChange={(event) => setColumns(value.columns.map((item) => item.id === column.id ? { ...item, label: event.target.value } : item))} className="h-7" />
+                      <Input aria-label={`Default text for ${name}`} placeholder="Default text (optional)" maxLength={200} value={column.defaultValue ?? ""} onChange={(event) => setColumns(value.columns.map((item) => item.id === column.id ? { ...item, defaultValue: event.target.value } : item))} className="h-7" />
+                    </div>
                   ) : (
                     <Label htmlFor={`column-visible-${column.id}`} className="flex-1 cursor-pointer font-normal">{name}</Label>
                   )}
@@ -145,7 +148,7 @@ export function TypographyLayoutSettings({
             <Input id="document-rows-per-page" type="number" min={1} max={100} value={value.rowsPerPage} onChange={(event) => onChange({ ...value, rowsPerPage: clampRowsPerPage(Number(event.target.value)) })} />
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">Click Save Changes to keep these preferences across refreshes.</p>
+        <p className="text-xs text-muted-foreground">Click Save Changes to keep these preferences across refreshes. Rows per page is a maximum; tall rows may need extra printed pages.</p>
       </CardContent>
     </Card>
   );

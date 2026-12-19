@@ -85,7 +85,7 @@ function itemValue(item: PrintableItem, column: DocumentColumn, taxRate: number)
   if (column.id === "unitPrice") return numberOnly(item.unitPrice ?? 0);
   if (column.id === "vatPercent") return `${taxRate}%`;
   if (column.id === "totalAmount") return numberOnly(item.qty * (item.unitPrice ?? 0));
-  if (column.custom) return item.customValues?.[column.id] || "—";
+  if (column.custom) return item.customValues?.[column.id] || column.defaultValue || "—";
   return "";
 }
 
@@ -165,7 +165,7 @@ export function DocumentItemsTable({
     layout.fontSize,
   );
   const totalIndex = columns.findIndex((column) => column.id === "totalAmount");
-  const inlineTotals = !!totals && totalIndex > 0;
+  const inlineTotals = !!totals && totalIndex > 0 && (!totals.totalInWords || totalIndex > 1);
 
   return (
     <>

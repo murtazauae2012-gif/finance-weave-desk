@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore, money, type PurchaseOrder, type DeliveryItem } from "@/lib/store";
-import { Plus, Pencil, Trash2, Truck, ClipboardList } from "lucide-react";
+import { Plus, Pencil, Trash2, Truck, ClipboardList, Eye } from "lucide-react";
+import { DocumentDialog, PrintPurchaseOrder } from "@/components/print-docs";
 import { toast } from "sonner";
 import { ItemsEditor } from "@/components/delivery-items-editor";
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/purchase-orders")({
 function PurchaseOrders() {
   const { purchaseOrders, clients, deliveryNotes, invoices, settings, deletePurchaseOrder } = useStore();
   const [editing, setEditing] = useState<PurchaseOrder | null | undefined>(undefined);
+  const [preview, setPreview] = useState<PurchaseOrder | null>(null);
   return (
     <div>
       <PageHeader title="Purchase Orders" description="Client purchase orders / LPOs received for your projects.">
@@ -59,6 +61,7 @@ function PurchaseOrders() {
                     {dns.length === 0 && invs.length === 0 && <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="px-4 py-3"><div className="flex justify-end gap-1">
+                    <Button size="sm" variant="ghost" title="Preview purchase order" aria-label="Preview purchase order" onClick={() => setPreview(po)}><Eye className="h-4 w-4" /></Button>
                     <Button size="sm" variant="ghost" asChild title="Create delivery note"><Link to="/delivery-notes" search={{ fromPo: po.id }}><Truck className="h-4 w-4" /></Link></Button>
                     <Button size="sm" variant="ghost" title="Edit" onClick={() => setEditing(po)}><Pencil className="h-4 w-4" /></Button>
                     <Button size="sm" variant="ghost" title="Delete" className="text-destructive" onClick={() => { deletePurchaseOrder(po.id); toast.success("Purchase order deleted"); }}><Trash2 className="h-4 w-4" /></Button>
@@ -70,6 +73,9 @@ function PurchaseOrders() {
         </table>
       </div></CardContent></Card>
       {editing !== undefined && <PoDialog po={editing} onClose={() => setEditing(undefined)} />}
+      <DocumentDialog open={!!preview} onClose={() => setPreview(null)}>
+        {preview && <PrintPurchaseOrder order={preview} />}
+      </DocumentDialog>
     </div>
   );
 }
